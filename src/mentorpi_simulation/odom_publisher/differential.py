@@ -22,9 +22,9 @@ class DifferentialChassis:
         left = linear_x - angular_z * (self.track_width / 2)
         right = linear_x + angular_z * (self.track_width / 2)
 
-        motor1 = left
-        motor2 = right
-        motor3 = left
+        motor1 = -left
+        motor2 = -left
+        motor3 = right
         motor4 = right
 
         v_s = [self.speed_convert(v) for v in [motor1, motor2, motor3, motor4]]

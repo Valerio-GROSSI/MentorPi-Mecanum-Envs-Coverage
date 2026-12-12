@@ -7,13 +7,13 @@ def generate_launch_description():
 
     ros_robot_controller_gen_commands = Node(
         package='ros_robot_controller',
-        executable='ros_robot_controller_gen_commands',
+        executable='ros_robot_controller_gen_commands_old',
         output='screen',
     )
 
     ros_robot_controller_node = Node(
         package='ros_robot_controller',
-        executable='ros_robot_controller',
+        executable='ros_robot_controller_old',
         output='screen',
     )
 

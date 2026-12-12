@@ -1,4 +1,4 @@
-#!usr/bin/env python3
+#!/usr/bin/env python3
 # encoding: utf-8
 
 """
@@ -6,16 +6,16 @@ Low-level ROS 2 node for:
     - commanding the wheel motors;
     - reading wheel encoder measurements.
 """
-
+import math
 import threading
 import time
 from typing import Any, Optional
 
 import rclpy
 from rclpy.node import Node
-from sensor_msgs.msg import JointState
+from sensor_msgs.msg import Imu, JointState
 
-from ros_robot_controller.ros_robot_controller_sdk import Board
+from ros_robot_controller.ros_robot_controller_sdk_old import Board
 from ros_robot_controller_msgs.msg import MotorsState
 
 class RosRobotMotorController(Node):
@@ -34,6 +34,7 @@ class RosRobotMotorController(Node):
         self.board = Board()
         self.board.enable_reception(True)
         self.running = True
+        self.clock = self.get_clock()
 
         # Input: individual wheel speeds in rotations per second.
         self.motor_sub = self.create_subscription(
@@ -43,6 +44,9 @@ class RosRobotMotorController(Node):
             10, 
         )
 
+        # Always start with stopped motors.
+        self.stop_motors()
+
         # # Output: measured wheel positions and/or velocities.
         # self.encoder_pub = self.create_publisher(
         #     JointState,
@@ -50,16 +54,27 @@ class RosRobotMotorController(Node):
         #     10
         # )
 
-        # Always start with stopped motors.
-        self.stop_motors()
-
         # self.encoder_thread = threading.Thread(
         #     target=self.encoder_loop,
         #     daemon=True,
         # )
         # self.encoder_thread.start()
 
-        self.get_logger().info('Motor/encoder controller started')
+        self.gravity = 9.80665
+
+        self.imu_pub = self.create_publisher(
+            Imu,
+            '~/imu_raw',
+            10,
+        )
+
+        self.imu_timer = self.create_timer(
+            0.02,
+            self.pub_imu_data,
+        )
+
+        self.get_logger().info('Motor controller, encoder and IMU publisher started')
+
     
     def stop_motors(self) -> None:
         """Stop all four drive motors."""
@@ -156,6 +171,60 @@ class RosRobotMotorController(Node):
             self.stop_motors()
         finally:
             return super().destroy_node()
+        
+    def pub_imu_data(self):
+        data = self.board.get_imu()
+
+        if data is None:
+            return
+        
+        ax, ay, az, gx, gy, gz = data
+
+        msg = Imu()
+        msg.header.frame_id = 'imu_link'
+        msg.header.stamp = self.clock.now().to_msg()
+
+        msg.orientation.w = 0.0
+        msg.orientation.x = 0.0
+        msg.orientation.y = 0.0
+        msg.orientation.z = 0.0
+
+        msg.linear_acceleration.x = ax * self.gravity
+        msg.linear_acceleration.y = ay * self.gravity
+        msg.linear_acceleration.z = az * self.gravity
+
+        msg.angular_velocity.x = math.radians(gx)
+        msg.angular_velocity.y = math.radians(gy)
+        msg.angular_velocity.z = math.radians(gz)
+
+        msg.orientation_covariance = [
+            0.01, 0.0, 0.0,
+            0.0, 0.01, 0.0,
+            0.0, 0.0, 0.01
+        ]
+
+        msg.angular_velocity_covariance = [
+            0.01, 0.0, 0.0,
+            0.0, 0.01, 0.0,
+            0.0, 0.0, 0.01
+        ]
+
+        msg.linear_acceleration_covariance = [
+            0.0004, 0.0, 0.0,
+            0.0, 0.0004, 0.0,
+            0.0, 0.0, 0.004
+        ]
+
+        self.imu_pub.publish(msg)
+
+
+
+
+
+
+
+
+
 
 def main(args=None) -> None:
     rclpy.init(args=args)

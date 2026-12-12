@@ -88,7 +88,8 @@ class Controller(Node):
         if self.model_name == 'mecanum':
             self.model = mecanum.MecanumChassis(wheelbase=0.1368, track_width=0.01446, wheel_diameter=0.065)
         elif self.model_name == 'differential':
-            self.model = differential.DifferentialChassis(wheelbase=0.1368, track_width=0.01446, wheel_diameter=0.065)
+            # self.model = differential.DifferentialChassis(wheelbase=0.1368, track_width=0.01446, wheel_diameter=0.065)
+            self.model = mecanum.MecanumChassis(wheelbase=0.1368, track_width=0.01446, wheel_diameter=0.065)
         else:
             self.get_logger().warning(f"Unknown model_name '{self.model_name}', defaulting to mecanum")
             self.model = mecanum.MecanumChassis(wheelbase=0.1368, track_width=0.01446, wheel_diameter=0.065)
@@ -118,8 +119,12 @@ class Controller(Node):
         self.linear_x = msg.twist.linear.x
         self.linear_y = msg.twist.linear.y
         self.angular_z = msg.twist.angular.z
-        speeds = self.model.set_velocity(self.linear_x, self.linear_y, self.angular_z)
-
+        if self.model_name == 'mecanum':
+            speeds = self.model.set_velocity(self.linear_x, self.linear_y, self.angular_z)
+        elif self.model_name == 'differential':
+            speeds = self.model.set_velocity(self.linear_x, 0.0, self.angular_z)
+        else:
+            speeds = self.model.set_velocity(self.linear_x, self.linear_y, self.angular_z)
         self.motor_pub.publish(speeds)
 
 

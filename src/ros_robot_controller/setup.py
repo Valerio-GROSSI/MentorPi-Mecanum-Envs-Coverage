@@ -28,7 +28,8 @@ setup(
     entry_points={
         'console_scripts': [
             'ros_robot_controller = ros_robot_controller.ros_robot_controller_node:main',
-            'ros_robot_controller_gen_commands = ros_robot_controller.ros_robot_controller_gen_commands:main'
+            'ros_robot_controller_old = ros_robot_controller.ros_robot_controller_node_old:main',
+            'ros_robot_controller_gen_commands_old = ros_robot_controller.ros_robot_controller_gen_commands_old:main'
         ],
     },
 )
