@@ -1,0 +1,11 @@
+build/*
+install/*
+log/*
+.gitignore
+compose_commands.md
+coverage_task_viz.png
+docker-compose.yml
+README.md
+setup.sh
+slam_demo.gif
+docker-deploy-compose.yml

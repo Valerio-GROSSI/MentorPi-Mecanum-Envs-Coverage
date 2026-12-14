@@ -1,0 +1,31 @@
+services:
+  mentorpi_simulation:
+    platform: linux/arm64
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    network_mode: host
+    environment:
+      - ROS_DOMAIN_ID=42
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - QT_QPA_PLATFORM=offscreen
+    image: mentorpi_simulation:humble-arm64
+    container_name: mentorpi-simulation-latest
+    # command : /bin/bash
+    command: >
+      ros2 launch mentorpi_simulation display.launch.py
+      use_sim:=false
+      use_rviz:=false
+
+    stdin_open: true
+    tty: true
+
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'      # Limite à 2 cœurs CPU maximum
+          memory: 4G       # Limite à 4 Go de RAM maximum
+        reservations:
+          cpus: '0.5'      # Garantit au moins 0.5 cœur
+          memory: 512M
